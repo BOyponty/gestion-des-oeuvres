@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Cartel;
 use App\Models\Artwork;
-use Barryvdh\DomPDF\Facade\Pdf; // <-- Import de DomPDF
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class CartelController extends Controller
 {
@@ -33,13 +33,27 @@ class CartelController extends Controller
         return redirect()->route('cartels')->with('success', 'Cartel associé avec succès !');
     }
 
+    // --- NOUVELLE MÉTHODE : MODIFIER LE STATUT DU CARTEL ---
+    public function update(Request $request, Cartel $cartel)
+    {
+        $validated = $request->validate([
+            'status' => 'required|in:généré,non_généré'
+        ]);
+
+        $cartel->update([
+            'status' => $validated['status'],
+            'generated_at' => $validated['status'] === 'généré' ? now() : null
+        ]);
+
+        return redirect()->route('cartels')->with('success', 'Cartel modifié avec succès !');
+    }
+
     public function destroy(Cartel $cartel)
     {
         $cartel->delete();
         return redirect()->route('cartels')->with('success', 'Cartel supprimé avec succès !');
     }
 
-    // --- NOUVELLE MÉTHODE : TÉLÉCHARGER LE PDF ---
     public function downloadPdf(Cartel $cartel)
     {
         $pdf = Pdf::loadView('pdf.cartel', compact('cartel'));

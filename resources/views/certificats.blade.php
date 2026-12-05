@@ -6,7 +6,9 @@
 <div x-data="{
         isCreateModalOpen: {{ $errors->any() ? 'true' : 'false' }},
         isDetailModalOpen: false,
-        selectedCertificate: {}
+        isEditModalOpen: false,
+        selectedCertificate: {},
+        editCertificate: {}
     }">
 
     @if(session('success'))
@@ -16,6 +18,7 @@
         <div class="mb-6 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative">{{ session('error') }}</div>
     @endif
 
+    <!-- Barre d'outils -->
     <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
         <form action="{{ route('certificats') }}" method="GET" class="w-full md:w-auto flex-1">
             <div class="flex w-full">
@@ -24,11 +27,11 @@
             </div>
         </form>
         <button @click="isCreateModalOpen = true" class="bg-gray-900 text-white px-5 py-2.5 rounded-md font-medium hover:bg-gray-800 transition flex items-center space-x-2 w-full md:w-auto justify-center">
-            <i class="fa-solid fa-plus-circle"></i>
-            <span>Créer un certificat</span>
+            <i class="fa-solid fa-plus-circle"></i> <span>Créer un certificat</span>
         </button>
     </div>
 
+    <!-- En-tête de la liste -->
     <div class="flex items-center justify-between mb-6">
         <h3 class="text-xl font-bold text-gray-800">Total des certificats ({{ $totalCertificates }})</h3>
         <div class="flex space-x-3">
@@ -37,6 +40,7 @@
         </div>
     </div>
 
+    <!-- Tableau des certificats -->
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <table class="w-full text-left border-collapse">
             <thead>
@@ -78,18 +82,11 @@
                         <td class="py-4 px-4 text-sm text-gray-700 italic">{{ $certificate->artwork->series ?? '-' }} , {{ $certificate->artwork->year }}</td>
                         <td class="py-4 px-4">
                             <div class="flex items-center justify-center space-x-2">
-                                <button @click="isDetailModalOpen = true; selectedCertificate = {{ json_encode($certificate) }};" class="p-2 bg-purple-50 text-purple-500 rounded hover:bg-purple-100 transition">
-                                    <i class="fa-solid fa-eye"></i>
-                                </button>
-                                <a href="{{ route('certificats.pdf', $certificate->id) }}" class="p-2 bg-yellow-50 text-yellow-500 rounded hover:bg-yellow-100 transition">
-                                    <i class="fa-solid fa-download"></i>
-                                </a>
-                                <button onclick="alert('Modification à venir')" class="p-2 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </button>
+                                <button @click="isDetailModalOpen = true; selectedCertificate = {{ json_encode($certificate) }};" class="p-2 bg-purple-50 text-purple-500 rounded hover:bg-purple-100 transition"><i class="fa-solid fa-eye"></i></button>
+                                <a href="{{ route('certificats.pdf', $certificate->id) }}" class="p-2 bg-yellow-50 text-yellow-500 rounded hover:bg-yellow-100 transition"><i class="fa-solid fa-download"></i></a>
+                                <button @click="isEditModalOpen = true; editCertificate = {{ json_encode($certificate) }};" class="p-2 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition"><i class="fa-solid fa-pen-to-square"></i></button>
                                 <form action="{{ route('certificats.destroy', $certificate->id) }}" method="POST" onsubmit="return confirm('Voulez-vous vraiment supprimer ce certificat ?');" class="inline">
-                                    @csrf
-                                    @method('DELETE')
+                                    @csrf @method('DELETE')
                                     <button type="submit" class="p-2 bg-red-50 text-red-500 rounded hover:bg-red-100 transition"><i class="fa-solid fa-trash"></i></button>
                                 </form>
                             </div>
@@ -107,7 +104,7 @@
         </table>
     </div>
 
-    <!-- MODALE 1 : CRÉER UN CERTIFICAT -->
+    <!-- MODALE 1 : ASSOCIER UN CERTIFICAT -->
     <div x-show="isCreateModalOpen" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto">
         <div x-show="isCreateModalOpen" x-transition class="fixed inset-0 bg-gray-500 bg-opacity-75" @click="isCreateModalOpen = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
@@ -135,13 +132,11 @@
                             <button type="submit" class="bg-[#ef4444] text-white px-6 py-2 rounded-md font-medium hover:bg-red-600 transition">Associer</button>
                         </div>
                     </form>
-                    <!-- Aperçu statique (Rempli à la création) -->
-                    <div class="mx-auto max-w-2xl bg-[#F8F8F4] border-[4px] border-double border-[#C5A059] p-8 shadow-md relative opacity-50">
-                        <div class="text-center mb-6">
-                            <h1 class="text-5xl font-serif text-[#2d3748] tracking-widest leading-tight">CERTIFICATE</h1>
-                            <h2 class="text-4xl text-[#C5A059] -mt-2 mb-2" style="font-family: 'Brush Script MT', cursive;">of Authenticity</h2>
-                            <p class="text-[10px] font-bold tracking-[0.2em] text-gray-800 uppercase">Of Original Artwork</p>
-                        </div>
+                    <!-- Aperçu statique (fidèle à la maquette) -->
+                    <div class="mx-auto max-w-xl bg-[#F8F8F4] border-[6px] border-double border-[#C5A059] p-8 text-center shadow-lg opacity-70">
+                        <h1 class="text-4xl font-serif text-[#333] tracking-widest mb-1">CERTIFICATE</h1>
+                        <h2 class="text-2xl text-[#C5A059] mb-2" style="font-family: 'Brush Script MT', cursive;">of Authenticity</h2>
+                        <p class="text-[9px] font-bold tracking-widest text-gray-600 uppercase mb-4">Of Original Artwork</p>
                         <p class="text-center text-sm text-gray-500 italic mt-10">L'aperçu complet s'affichera après l'association.</p>
                     </div>
                 </div>
@@ -153,7 +148,7 @@
         </div>
     </div>
 
-    <!-- MODALE 2 : DÉTAIL DU CERTIFICAT DYNAMIQUE -->
+    <!-- MODALE 2 : DÉTAIL DU CERTIFICAT (Design complet) -->
     <div x-show="isDetailModalOpen" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto">
         <div x-show="isDetailModalOpen" x-transition class="fixed inset-0 bg-gray-500 bg-opacity-75" @click="isDetailModalOpen = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
@@ -181,52 +176,59 @@
                                 </div>
                             </div>
                             <div class="flex-1 space-y-3 mt-1">
-                                <div class="flex items-end">
-                                    <span class="w-36 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Title of Artwork</span>
-                                    <span class="flex-1 border-b border-gray-400 pb-0.5 text-xs font-bold text-gray-900" x-text="selectedCertificate.artwork ? selectedCertificate.artwork.title : ''"></span>
-                                </div>
-                                <div class="flex items-end">
-                                    <span class="w-36 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Artist Name</span>
-                                    <span class="flex-1 border-b border-gray-400 pb-0.5 text-xs font-bold text-gray-900" x-text="selectedCertificate.artwork ? selectedCertificate.artwork.artist_name : ''"></span>
-                                </div>
-                                <div class="flex items-end">
-                                    <span class="w-36 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Year of Completion</span>
-                                    <span class="flex-1 border-b border-gray-400 pb-0.5 text-xs font-bold text-gray-900" x-text="selectedCertificate.artwork ? selectedCertificate.artwork.year : ''"></span>
-                                </div>
-                                <div class="flex items-end">
-                                    <span class="w-36 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Dimensions</span>
-                                    <span class="flex-1 border-b border-gray-400 pb-0.5 text-xs font-bold text-gray-900" x-text="selectedCertificate.artwork ? selectedCertificate.artwork.dimensions : ''"></span>
-                                </div>
-                                <div class="flex items-end">
-                                    <span class="w-36 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Medium / Material</span>
-                                    <span class="flex-1 border-b border-gray-400 pb-0.5 text-xs font-bold text-gray-900" x-text="selectedCertificate.artwork ? selectedCertificate.artwork.technique : ''"></span>
-                                </div>
+                                <div class="flex items-end"><span class="w-36 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Title of Artwork</span><span class="flex-1 border-b border-gray-400 pb-0.5 text-xs font-bold text-gray-900" x-text="selectedCertificate.artwork ? selectedCertificate.artwork.title : ''"></span></div>
+                                <div class="flex items-end"><span class="w-36 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Artist Name</span><span class="flex-1 border-b border-gray-400 pb-0.5 text-xs font-bold text-gray-900" x-text="selectedCertificate.artwork ? selectedCertificate.artwork.artist_name : ''"></span></div>
+                                <div class="flex items-end"><span class="w-36 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Year of Completion</span><span class="flex-1 border-b border-gray-400 pb-0.5 text-xs font-bold text-gray-900" x-text="selectedCertificate.artwork ? selectedCertificate.artwork.year : ''"></span></div>
+                                <div class="flex items-end"><span class="w-36 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Dimensions</span><span class="flex-1 border-b border-gray-400 pb-0.5 text-xs font-bold text-gray-900" x-text="selectedCertificate.artwork ? selectedCertificate.artwork.dimensions : ''"></span></div>
+                                <div class="flex items-end"><span class="w-36 text-[9px] font-bold text-gray-500 uppercase tracking-wider">Medium / Material</span><span class="flex-1 border-b border-gray-400 pb-0.5 text-xs font-bold text-gray-900" x-text="selectedCertificate.artwork ? selectedCertificate.artwork.technique : ''"></span></div>
                             </div>
                         </div>
                         <div class="flex justify-between px-12 mt-6">
-                            <div class="text-center w-40">
-                                <p class="text-3xl text-gray-800 pb-1" style="font-family: 'Brush Script MT', cursive;">Signature</p>
-                                <div class="border-t border-gray-400 pt-1"><p class="text-[8px] text-gray-500 uppercase tracking-widest">Artist's Signature</p></div>
-                            </div>
-                            <div class="text-center w-40 flex flex-col justify-end">
-                                <p class="text-sm text-gray-800 italic pb-1">Date</p>
-                                <div class="border-t border-gray-400 pt-1"><p class="text-[8px] text-gray-500 uppercase tracking-widest">Date of generation</p></div>
-                            </div>
+                            <div class="text-center w-40"><p class="text-3xl text-gray-800 pb-1" style="font-family: 'Brush Script MT', cursive;">Signature</p><div class="border-t border-gray-400 pt-1"><p class="text-[8px] text-gray-500 uppercase tracking-widest">Artist's Signature</p></div></div>
+                            <div class="text-center w-40 flex flex-col justify-end"><p class="text-sm text-gray-800 italic pb-1">Date</p><div class="border-t border-gray-400 pt-1"><p class="text-[8px] text-gray-500 uppercase tracking-widest">Date of generation</p></div></div>
                         </div>
                     </div>
                 </div>
                 <div class="bg-white px-6 py-4 flex justify-between border-t rounded-b-lg">
-                    <!-- Boutons connectés au téléchargement -->
                     <a :href="'/certificats/' + selectedCertificate.id + '/pdf'" target="_blank" class="bg-blue-600 text-white px-6 py-2 rounded-md font-medium hover:bg-blue-700 transition">Imprimer</a>
                     <a :href="'/certificats/' + selectedCertificate.id + '/pdf'" class="bg-orange-500 text-white px-6 py-2 rounded-md font-medium hover:bg-orange-600 transition">Télécharger</a>
                     <form :action="'/certificats/' + selectedCertificate.id" method="POST" onsubmit="return confirm('Supprimer ce certificat ?');">
-                        @csrf
-                        @method('DELETE')
+                        @csrf @method('DELETE')
                         <button type="submit" class="bg-red-500 text-white px-6 py-2 rounded-md font-medium hover:bg-red-600 transition">Supprimer</button>
                     </form>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- MODALE 3 : MODIFIER LE STATUT -->
+    <div x-show="isEditModalOpen" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto">
+        <div x-show="isEditModalOpen" x-transition class="fixed inset-0 bg-gray-500 bg-opacity-75" @click="isEditModalOpen = false"></div>
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div x-show="isEditModalOpen" x-transition class="relative bg-white rounded-lg shadow-xl w-full max-w-md">
+                <div class="px-6 py-4 border-b flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-gray-900">Modifier le statut du certificat</h3>
+                    <button @click="isEditModalOpen = false" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                <div class="px-6 py-6">
+                    <form :action="'/certificats/' + editCertificate.id" method="POST">
+                        @csrf @method('PUT')
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Statut du certificat</label>
+                            <select name="status" x-model="editCertificate.status" required class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500">
+                                <option value="non_généré">Non généré</option>
+                                <option value="généré">Généré</option>
+                            </select>
+                        </div>
+                        <div class="flex justify-end pt-6">
+                            <button type="button" @click="isEditModalOpen = false" class="mr-3 px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md">Annuler</button>
+                            <button type="submit" class="bg-[#ef4444] text-white px-6 py-2 rounded-md font-medium hover:bg-red-600">Mettre à jour</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection

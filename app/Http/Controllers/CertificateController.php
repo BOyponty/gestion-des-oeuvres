@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Certificate;
 use App\Models\Artwork;
-use Barryvdh\DomPDF\Facade\Pdf; // <-- Import de DomPDF
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class CertificateController extends Controller
 {
@@ -33,13 +33,22 @@ class CertificateController extends Controller
         return redirect()->route('certificats')->with('success', 'Certificat associé avec succès !');
     }
 
+    public function update(Request $request, Certificate $certificate)
+    {
+        $validated = $request->validate(['status' => 'required|in:généré,non_généré']);
+        $certificate->update([
+            'status' => $validated['status'],
+            'generated_at' => $validated['status'] === 'généré' ? now() : null
+        ]);
+        return redirect()->route('certificats')->with('success', 'Certificat modifié avec succès !');
+    }
+
     public function destroy(Certificate $certificate)
     {
         $certificate->delete();
         return redirect()->route('certificats')->with('success', 'Certificat supprimé avec succès !');
     }
 
-    // --- NOUVELLE MÉTHODE : TÉLÉCHARGER LE PDF ---
     public function downloadPdf(Certificate $certificate)
     {
         $pdf = Pdf::loadView('pdf.certificate', compact('certificate'));

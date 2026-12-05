@@ -6,7 +6,9 @@
 <div x-data="{
         isCreateModalOpen: {{ $errors->any() ? 'true' : 'false' }},
         isDetailModalOpen: false,
-        selectedCartel: {}
+        isEditModalOpen: false,
+        selectedCartel: {},
+        editCartel: {}
     }">
 
     @if(session('success'))
@@ -82,15 +84,19 @@
                         <td class="py-4 px-4 text-sm text-gray-700 italic">{{ $cartel->artwork->series ?? '-' }} , {{ $cartel->artwork->year }}</td>
                         <td class="py-4 px-4">
                             <div class="flex items-center justify-center space-x-2">
+                                <!-- Détail -->
                                 <button @click="isDetailModalOpen = true; selectedCartel = {{ json_encode($cartel) }};" class="p-2 bg-purple-50 text-purple-500 rounded hover:bg-purple-100 transition">
                                     <i class="fa-solid fa-eye"></i>
                                 </button>
+                                <!-- Télécharger -->
                                 <a href="{{ route('cartels.pdf', $cartel->id) }}" class="p-2 bg-yellow-50 text-yellow-500 rounded hover:bg-yellow-100 transition">
                                     <i class="fa-solid fa-download"></i>
                                 </a>
-                                <button onclick="alert('Modification à venir')" class="p-2 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition">
+                                <!-- Modifier (Ouvre la modale d'édition) -->
+                                <button @click="isEditModalOpen = true; editCartel = {{ json_encode($cartel) }};" class="p-2 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
+                                <!-- Supprimer -->
                                 <form action="{{ route('cartels.destroy', $cartel->id) }}" method="POST" onsubmit="return confirm('Voulez-vous vraiment supprimer ce cartel ?');" class="inline">
                                     @csrf
                                     @method('DELETE')
@@ -111,7 +117,7 @@
         </table>
     </div>
 
-    <!-- MODALE 1 : ASSOCIER UN CARTEL -->
+    <!-- MODALE 1 : ASSOCIER UN CARTEL (Avec aperçu dynamique) -->
     <div x-show="isCreateModalOpen" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto">
         <div x-show="isCreateModalOpen" x-transition class="fixed inset-0 bg-gray-500 bg-opacity-75" @click="isCreateModalOpen = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
@@ -139,16 +145,16 @@
                             <button type="submit" class="bg-[#ef4444] text-white px-6 py-2 rounded-md font-medium hover:bg-red-600 transition">Associer</button>
                         </div>
                     </form>
-                    <!-- Aperçu cartel -->
-                    <div class="border border-gray-300 rounded-md p-10 text-center bg-white shadow-sm max-w-md mx-auto">
-                        <h2 class="font-serif text-3xl font-bold text-gray-900 mb-3 tracking-wide">Extravagance 3</h2>
-                        <p class="text-gray-800 text-lg font-medium mb-2">45,5cm X 45,5cm</p>
-                        <p class="text-gray-700 text-base">Technique : mixte (acrylique sur toile,<br>pigments naturels)</p>
-                        <p class="text-gray-800 italic text-lg mt-2">L'habit fait le moine, 2026</p>
-                        <p class="text-gray-900 font-medium text-lg mt-2">Charbel Coffi</p>
+                    <!-- Aperçu statique (Rempli à la création) -->
+                    <div class="border border-gray-300 rounded-md p-10 text-center bg-white shadow-sm max-w-md mx-auto opacity-70">
+                        <h2 class="font-serif text-3xl font-bold text-gray-400 mb-3 tracking-wide">Titre de l'oeuvre</h2>
+                        <p class="text-gray-400 text-lg font-medium mb-2">Dimensions</p>
+                        <p class="text-gray-400 text-base">Technique : ...</p>
+                        <p class="text-gray-400 italic text-lg mt-2">Série, Année</p>
+                        <p class="text-gray-400 font-medium text-lg mt-2">Artiste</p>
                         <div class="mt-8 flex flex-col items-center">
-                            <p class="text-[9px] text-gray-400 uppercase tracking-widest mb-1">Les Ateliers</p>
-                            <h3 class="font-serif italic text-4xl text-gray-800 pr-4" style="font-family: 'Brush Script MT', cursive;">Coffi</h3>
+                            <p class="text-[9px] text-gray-300 uppercase tracking-widest mb-1">Les Ateliers</p>
+                            <h3 class="font-serif italic text-4xl text-gray-300 pr-4" style="font-family: 'Brush Script MT', cursive;">Coffi</h3>
                         </div>
                     </div>
                 </div>
@@ -186,7 +192,6 @@
                     </div>
                 </div>
                 <div class="bg-white px-6 py-4 flex justify-between border-t rounded-b-lg">
-                    <!-- Boutons connectés au téléchargement -->
                     <a :href="'/cartels/' + selectedCartel.id + '/pdf'" target="_blank" class="bg-blue-600 text-white px-6 py-2 rounded-md font-medium hover:bg-blue-700 transition">Imprimer</a>
                     <a :href="'/cartels/' + selectedCartel.id + '/pdf'" class="bg-orange-500 text-white px-6 py-2 rounded-md font-medium hover:bg-orange-600 transition">Télécharger</a>
                     <form :action="'/cartels/' + selectedCartel.id" method="POST" onsubmit="return confirm('Supprimer ce cartel ?');">
@@ -198,5 +203,36 @@
             </div>
         </div>
     </div>
+
+    <!-- MODALE 3 : MODIFIER LE STATUT DU CARTEL -->
+    <div x-show="isEditModalOpen" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto">
+        <div x-show="isEditModalOpen" x-transition class="fixed inset-0 bg-gray-500 bg-opacity-75" @click="isEditModalOpen = false"></div>
+        <div class="flex min-h-full items-center justify-center p-4">
+            <div x-show="isEditModalOpen" x-transition class="relative bg-white rounded-lg shadow-xl w-full max-w-md">
+                <div class="px-6 py-4 border-b flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-gray-900">Modifier le statut du cartel</h3>
+                    <button @click="isEditModalOpen = false" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                <div class="px-6 py-6">
+                    <form :action="'/cartels/' + editCartel.id" method="POST">
+                        @csrf
+                        @method('PUT')
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Statut du cartel</label>
+                            <select name="status" x-model="editCartel.status" required class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500">
+                                <option value="non_généré">Non généré</option>
+                                <option value="généré">Généré</option>
+                            </select>
+                        </div>
+                        <div class="flex justify-end pt-6">
+                            <button type="button" @click="isEditModalOpen = false" class="mr-3 px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-md">Annuler</button>
+                            <button type="submit" class="bg-[#ef4444] text-white px-6 py-2 rounded-md font-medium hover:bg-red-600">Mettre à jour</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection
