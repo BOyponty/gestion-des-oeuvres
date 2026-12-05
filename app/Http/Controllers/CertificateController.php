@@ -36,10 +36,7 @@ class CertificateController extends Controller
     public function update(Request $request, Certificate $certificate)
     {
         $validated = $request->validate(['status' => 'required|in:généré,non_généré']);
-        $certificate->update([
-            'status' => $validated['status'],
-            'generated_at' => $validated['status'] === 'généré' ? now() : null
-        ]);
+        $certificate->update(['status' => $validated['status'], 'generated_at' => $validated['status'] === 'généré' ? now() : null]);
         return redirect()->route('certificats')->with('success', 'Certificat modifié avec succès !');
     }
 
@@ -53,5 +50,38 @@ class CertificateController extends Controller
     {
         $pdf = Pdf::loadView('pdf.certificate', compact('certificate'));
         return $pdf->download('certificat-' . str_replace(' ', '-', $certificate->artwork->title) . '.pdf');
+    }
+
+    // --- NOUVELLE MÉTHODE : TÉLÉCHARGEMENT GROUPÉ ---
+    public function downloadSelection(Request $request)
+    {
+        $ids = $request->input('ids', []);
+
+        if (empty($ids)) {
+            return redirect()->back()->with('error', 'Veuillez sélectionner au moins un certificat.');
+        }
+
+        $certificates = Certificate::with('artwork')->whereIn('id', $ids)->get();
+
+        $pdf = Pdf::loadView('pdf.certificates-selection', compact('certificates'));
+
+        return $pdf->download('certificats-selection.pdf');
+    }
+
+        public function generateSelection(Request $request)
+    {
+        $ids = $request->input('ids', []);
+
+        if (empty($ids)) {
+            return redirect()->back()->with('error', 'Veuillez sélectionner au moins un certificat.');
+        }
+
+        // Mettre à jour le statut de tous les certificats sélectionnés
+        Certificate::whereIn('id', $ids)->update([
+            'status' => 'généré',
+            'generated_at' => now()
+        ]);
+
+        return redirect()->back()->with('success', 'Les certificats sélectionnés ont été générés avec succès !');
     }
 }

@@ -8,7 +8,9 @@
         isDetailModalOpen: false,
         isEditModalOpen: false,
         selectedCartel: {},
-        editCartel: {}
+        editCartel: {},
+        selectedCartels: [],
+        selectAll: false
     }">
 
     @if(session('success'))
@@ -37,8 +39,29 @@
     <div class="flex items-center justify-between mb-6">
         <h3 class="text-xl font-bold text-gray-800">Total des cartels ({{ $totalCartels }})</h3>
         <div class="flex space-x-3">
-            <button onclick="alert('Génération groupée à venir')" class="bg-green-500 text-white px-4 py-2 rounded-md font-medium hover:bg-green-600 transition">Télécharger la sélection</button>
-            <button onclick="alert('Génération groupée à venir')" class="bg-blue-600 text-white px-4 py-2 rounded-md font-medium hover:bg-blue-700 transition">Générer la sélection</button>
+            <!-- Téléchargement groupé -->
+            <form action="{{ route('cartels.downloadSelection') }}" method="POST">
+                @csrf
+                <template x-for="id in selectedCartels" :key="id">
+                    <input type="hidden" name="ids[]" :value="id">
+                </template>
+                <button type="submit" :disabled="selectedCartels.length === 0"
+                        class="bg-green-500 text-white px-4 py-2 rounded-md font-medium hover:bg-green-600 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Télécharger la sélection (<span x-text="selectedCartels.length"></span>)
+                </button>
+            </form>
+
+            <!-- GÉNÉRATION GROUPÉE (Mis à jour) -->
+            <form action="{{ route('cartels.generateSelection') }}" method="POST">
+                @csrf
+                <template x-for="id in selectedCartels" :key="id">
+                    <input type="hidden" name="ids[]" :value="id">
+                </template>
+                <button type="submit" :disabled="selectedCartels.length === 0"
+                        class="bg-blue-600 text-white px-4 py-2 rounded-md font-medium hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Générer la sélection
+                </button>
+            </form>
         </div>
     </div>
 
@@ -47,7 +70,12 @@
         <table class="w-full text-left border-collapse">
             <thead>
                 <tr class="text-gray-500 text-sm border-b border-gray-200">
-                    <th class="py-4 px-6 w-12"><input type="checkbox" class="rounded text-red-500 focus:ring-red-500"></th>
+                    <th class="py-4 px-6 w-12">
+                        <input type="checkbox"
+                               x-model="selectAll"
+                               @change="selectAll ? selectedCartels = {{ $cartels->pluck('id') }} : selectedCartels = []"
+                               class="rounded text-red-500 focus:ring-red-500">
+                    </th>
                     <th class="py-4 px-4 font-medium">Oeuvre</th>
                     <th class="py-4 px-4 font-medium">Informations</th>
                     <th class="py-4 px-4 font-medium">Dimensions</th>
@@ -58,7 +86,12 @@
             <tbody>
                 @forelse($cartels as $cartel)
                     <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
-                        <td class="py-4 px-6"><input type="checkbox" class="rounded text-red-500 focus:ring-red-500"></td>
+                        <td class="py-4 px-6">
+                            <input type="checkbox"
+                                   value="{{ $cartel->id }}"
+                                   x-model="selectedCartels"
+                                   class="rounded text-red-500 focus:ring-red-500">
+                        </td>
                         <td class="py-4 px-4">
                             <div class="flex items-center space-x-4">
                                 @if($cartel->artwork->image_path)
@@ -84,19 +117,9 @@
                         <td class="py-4 px-4 text-sm text-gray-700 italic">{{ $cartel->artwork->series ?? '-' }} , {{ $cartel->artwork->year }}</td>
                         <td class="py-4 px-4">
                             <div class="flex items-center justify-center space-x-2">
-                                <!-- Détail -->
-                                <button @click="isDetailModalOpen = true; selectedCartel = {{ json_encode($cartel) }};" class="p-2 bg-purple-50 text-purple-500 rounded hover:bg-purple-100 transition">
-                                    <i class="fa-solid fa-eye"></i>
-                                </button>
-                                <!-- Télécharger -->
-                                <a href="{{ route('cartels.pdf', $cartel->id) }}" class="p-2 bg-yellow-50 text-yellow-500 rounded hover:bg-yellow-100 transition">
-                                    <i class="fa-solid fa-download"></i>
-                                </a>
-                                <!-- Modifier (Ouvre la modale d'édition) -->
-                                <button @click="isEditModalOpen = true; editCartel = {{ json_encode($cartel) }};" class="p-2 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </button>
-                                <!-- Supprimer -->
+                                <button @click="isDetailModalOpen = true; selectedCartel = {{ json_encode($cartel) }};" class="p-2 bg-purple-50 text-purple-500 rounded hover:bg-purple-100 transition"><i class="fa-solid fa-eye"></i></button>
+                                <a href="{{ route('cartels.pdf', $cartel->id) }}" class="p-2 bg-yellow-50 text-yellow-500 rounded hover:bg-yellow-100 transition"><i class="fa-solid fa-download"></i></a>
+                                <button @click="isEditModalOpen = true; editCartel = {{ json_encode($cartel) }};" class="p-2 bg-blue-50 text-blue-500 rounded hover:bg-blue-100 transition"><i class="fa-solid fa-pen-to-square"></i></button>
                                 <form action="{{ route('cartels.destroy', $cartel->id) }}" method="POST" onsubmit="return confirm('Voulez-vous vraiment supprimer ce cartel ?');" class="inline">
                                     @csrf
                                     @method('DELETE')
@@ -117,7 +140,7 @@
         </table>
     </div>
 
-    <!-- MODALE 1 : ASSOCIER UN CARTEL (Avec aperçu dynamique) -->
+    <!-- MODALE 1 : ASSOCIER UN CARTEL -->
     <div x-show="isCreateModalOpen" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto">
         <div x-show="isCreateModalOpen" x-transition class="fixed inset-0 bg-gray-500 bg-opacity-75" @click="isCreateModalOpen = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
@@ -145,16 +168,16 @@
                             <button type="submit" class="bg-[#ef4444] text-white px-6 py-2 rounded-md font-medium hover:bg-red-600 transition">Associer</button>
                         </div>
                     </form>
-                    <!-- Aperçu statique (Rempli à la création) -->
-                    <div class="border border-gray-300 rounded-md p-10 text-center bg-white shadow-sm max-w-md mx-auto opacity-70">
-                        <h2 class="font-serif text-3xl font-bold text-gray-400 mb-3 tracking-wide">Titre de l'oeuvre</h2>
-                        <p class="text-gray-400 text-lg font-medium mb-2">Dimensions</p>
-                        <p class="text-gray-400 text-base">Technique : ...</p>
-                        <p class="text-gray-400 italic text-lg mt-2">Série, Année</p>
-                        <p class="text-gray-400 font-medium text-lg mt-2">Artiste</p>
+                    <!-- Aperçu du cartel -->
+                    <div class="border border-gray-300 rounded-md p-10 text-center bg-white shadow-sm max-w-md mx-auto">
+                        <h2 class="font-serif text-3xl font-bold text-gray-900 mb-3 tracking-wide">Extravagance 3</h2>
+                        <p class="text-gray-800 text-lg font-medium mb-2">45,5cm X 45,5cm</p>
+                        <p class="text-gray-700 text-base">Technique : mixte (acrylique sur toile, pigments naturels)</p>
+                        <p class="text-gray-800 italic text-lg mt-2">L'habit fait le moine, 2026</p>
+                        <p class="text-gray-900 font-medium text-lg mt-2">Charbel Coffi</p>
                         <div class="mt-8 flex flex-col items-center">
-                            <p class="text-[9px] text-gray-300 uppercase tracking-widest mb-1">Les Ateliers</p>
-                            <h3 class="font-serif italic text-4xl text-gray-300 pr-4" style="font-family: 'Brush Script MT', cursive;">Coffi</h3>
+                            <p class="text-[9px] text-gray-400 uppercase tracking-widest mb-1">Les Ateliers</p>
+                            <h3 class="font-serif italic text-4xl text-gray-800 pr-4" style="font-family: 'Brush Script MT', cursive;">Coffi</h3>
                         </div>
                     </div>
                 </div>
@@ -204,7 +227,7 @@
         </div>
     </div>
 
-    <!-- MODALE 3 : MODIFIER LE STATUT DU CARTEL -->
+    <!-- MODALE 3 : MODIFIER LE STATUT -->
     <div x-show="isEditModalOpen" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto">
         <div x-show="isEditModalOpen" x-transition class="fixed inset-0 bg-gray-500 bg-opacity-75" @click="isEditModalOpen = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">

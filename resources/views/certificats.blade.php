@@ -8,7 +8,9 @@
         isDetailModalOpen: false,
         isEditModalOpen: false,
         selectedCertificate: {},
-        editCertificate: {}
+        editCertificate: {},
+        selectedCertificates: [],
+        selectAll: false
     }">
 
     @if(session('success'))
@@ -26,8 +28,10 @@
                 <button type="submit" class="bg-[#ef4444] text-white px-6 py-2 rounded-r-md font-medium hover:bg-red-600 transition">Rechercher</button>
             </div>
         </form>
+
         <button @click="isCreateModalOpen = true" class="bg-gray-900 text-white px-5 py-2.5 rounded-md font-medium hover:bg-gray-800 transition flex items-center space-x-2 w-full md:w-auto justify-center">
-            <i class="fa-solid fa-plus-circle"></i> <span>Créer un certificat</span>
+            <i class="fa-solid fa-plus-circle"></i>
+            <span>Créer un certificat</span>
         </button>
     </div>
 
@@ -35,8 +39,29 @@
     <div class="flex items-center justify-between mb-6">
         <h3 class="text-xl font-bold text-gray-800">Total des certificats ({{ $totalCertificates }})</h3>
         <div class="flex space-x-3">
-            <button onclick="alert('Génération groupée à venir')" class="bg-green-500 text-white px-4 py-2 rounded-md font-medium hover:bg-green-600 transition">Télécharger la sélection</button>
-            <button onclick="alert('Génération groupée à venir')" class="bg-blue-600 text-white px-4 py-2 rounded-md font-medium hover:bg-blue-700 transition">Générer la sélection</button>
+            <!-- Téléchargement groupé -->
+            <form action="{{ route('certificats.downloadSelection') }}" method="POST">
+                @csrf
+                <template x-for="id in selectedCertificates" :key="id">
+                    <input type="hidden" name="ids[]" :value="id">
+                </template>
+                <button type="submit" :disabled="selectedCertificates.length === 0"
+                        class="bg-green-500 text-white px-4 py-2 rounded-md font-medium hover:bg-green-600 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Télécharger la sélection (<span x-text="selectedCertificates.length"></span>)
+                </button>
+            </form>
+
+            <!-- GÉNÉRATION GROUPÉE (Mis à jour) -->
+            <form action="{{ route('certificats.generateSelection') }}" method="POST">
+                @csrf
+                <template x-for="id in selectedCertificates" :key="id">
+                    <input type="hidden" name="ids[]" :value="id">
+                </template>
+                <button type="submit" :disabled="selectedCertificates.length === 0"
+                        class="bg-blue-600 text-white px-4 py-2 rounded-md font-medium hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Générer la sélection
+                </button>
+            </form>
         </div>
     </div>
 
@@ -45,7 +70,12 @@
         <table class="w-full text-left border-collapse">
             <thead>
                 <tr class="text-gray-500 text-sm border-b border-gray-200">
-                    <th class="py-4 px-6 w-12"><input type="checkbox" class="rounded text-red-500 focus:ring-red-500"></th>
+                    <th class="py-4 px-6 w-12">
+                        <input type="checkbox"
+                               x-model="selectAll"
+                               @change="selectAll ? selectedCertificates = {{ $certificates->pluck('id') }} : selectedCertificates = []"
+                               class="rounded text-red-500 focus:ring-red-500">
+                    </th>
                     <th class="py-4 px-4 font-medium">Oeuvre</th>
                     <th class="py-4 px-4 font-medium">Informations</th>
                     <th class="py-4 px-4 font-medium">Dimensions</th>
@@ -56,7 +86,12 @@
             <tbody>
                 @forelse($certificates as $certificate)
                     <tr class="border-b border-gray-100 hover:bg-gray-50 transition">
-                        <td class="py-4 px-6"><input type="checkbox" class="rounded text-red-500 focus:ring-red-500"></td>
+                        <td class="py-4 px-6">
+                            <input type="checkbox"
+                                   value="{{ $certificate->id }}"
+                                   x-model="selectedCertificates"
+                                   class="rounded text-red-500 focus:ring-red-500">
+                        </td>
                         <td class="py-4 px-4">
                             <div class="flex items-center space-x-4">
                                 @if($certificate->artwork->image_path)
@@ -132,7 +167,7 @@
                             <button type="submit" class="bg-[#ef4444] text-white px-6 py-2 rounded-md font-medium hover:bg-red-600 transition">Associer</button>
                         </div>
                     </form>
-                    <!-- Aperçu statique (fidèle à la maquette) -->
+                    <!-- Aperçu statique -->
                     <div class="mx-auto max-w-xl bg-[#F8F8F4] border-[6px] border-double border-[#C5A059] p-8 text-center shadow-lg opacity-70">
                         <h1 class="text-4xl font-serif text-[#333] tracking-widest mb-1">CERTIFICATE</h1>
                         <h2 class="text-2xl text-[#C5A059] mb-2" style="font-family: 'Brush Script MT', cursive;">of Authenticity</h2>
@@ -148,7 +183,7 @@
         </div>
     </div>
 
-    <!-- MODALE 2 : DÉTAIL DU CERTIFICAT (Design complet) -->
+    <!-- MODALE 2 : DÉTAIL DU CERTIFICAT -->
     <div x-show="isDetailModalOpen" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto">
         <div x-show="isDetailModalOpen" x-transition class="fixed inset-0 bg-gray-500 bg-opacity-75" @click="isDetailModalOpen = false"></div>
         <div class="flex min-h-full items-center justify-center p-4">
@@ -161,7 +196,6 @@
                     <button @click="isDetailModalOpen = false" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark text-xl"></i></button>
                 </div>
                 <div class="px-6 py-6 bg-gray-50">
-                    <!-- APERÇU DYNAMIQUE DU CERTIFICAT -->
                     <div class="mx-auto max-w-2xl bg-[#F8F8F4] border-[4px] border-double border-[#C5A059] p-8 shadow-md relative">
                         <div class="text-center mb-6">
                             <h1 class="text-5xl font-serif text-[#2d3748] tracking-widest leading-tight">CERTIFICATE</h1>
