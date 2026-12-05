@@ -11,19 +11,18 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        // 1. Statistiques globales
         $totalArtworks = Artwork::count();
         $totalCartels = Cartel::count();
         $totalCertificates = Certificate::count();
 
-        // 2. Œuvres incomplètes (sans cartel OU sans certificat)
+        // Œuvres qui n'ont pas de cartel ou pas de certificat
         $incompleteArtworks = Artwork::doesntHave('cartel')
             ->orDoesntHave('certificate')
             ->latest()
             ->take(5)
             ->get();
 
-        // 3. Données pour le graphique (Répartition par technique)
+        // Données pour le graphique
         $techniques = Artwork::select('technique', DB::raw('count(*) as total'))
             ->groupBy('technique')
             ->get();
