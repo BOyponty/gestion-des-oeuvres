@@ -6,18 +6,19 @@ use App\Http\Controllers\CartelController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ProfileController; // <-- AJOUTÉ
 
 // Redirection de la page d'accueil
 Route::get('/', function () { return redirect()->route('login'); });
 
-// --- ROUTES D'AUTHENTIFICATION (Publiques) ---
+// --- ROUTES D'AUTHENTIFICATION ---
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
-Route::get('/register', [AuthController::class, 'showRegister'])->name('register');   // <-- AJOUTÉ
-Route::post('/register', [AuthController::class, 'register'])->name('register.post'); // <-- AJOUTÉ
+Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// --- ROUTES SÉCURISÉES (Uniquement pour les admins connectés) ---
+// --- ROUTES SÉCURISÉES ---
 Route::middleware('auth')->group(function () {
 
     // Dashboard
@@ -35,6 +36,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/cartels/{cartel}', [CartelController::class, 'update'])->name('cartels.update');
     Route::delete('/cartels/{cartel}', [CartelController::class, 'destroy'])->name('cartels.destroy');
     Route::get('/cartels/{cartel}/pdf', [CartelController::class, 'downloadPdf'])->name('cartels.pdf');
+    Route::post('/cartels/download-selection', [CartelController::class, 'downloadSelection'])->name('cartels.downloadSelection');
+    Route::post('/cartels/generate-selection', [CartelController::class, 'generateSelection'])->name('cartels.generateSelection');
 
     // Certificats
     Route::get('/certificats', [CertificateController::class, 'index'])->name('certificats');
@@ -42,11 +45,11 @@ Route::middleware('auth')->group(function () {
     Route::put('/certificats/{certificate}', [CertificateController::class, 'update'])->name('certificats.update');
     Route::delete('/certificats/{certificate}', [CertificateController::class, 'destroy'])->name('certificats.destroy');
     Route::get('/certificats/{certificate}/pdf', [CertificateController::class, 'downloadPdf'])->name('certificats.pdf');
-    // Téléchargement groupé des cartels
-Route::post('/cartels/download-selection', [CartelController::class, 'downloadSelection'])->name('cartels.downloadSelection');
+    Route::post('/certificats/download-selection', [CertificateController::class, 'downloadSelection'])->name('certificats.downloadSelection');
+    Route::post('/certificats/generate-selection', [CertificateController::class, 'generateSelection'])->name('certificats.generateSelection');
 
-// Téléchargement groupé des certificats
-Route::post('/certificats/download-selection', [CertificateController::class, 'downloadSelection'])->name('certificats.downloadSelection');
-Route::post('/cartels/generate-selection', [CartelController::class, 'generateSelection'])->name('cartels.generateSelection');
-Route::post('/certificats/generate-selection', [CertificateController::class, 'generateSelection'])->name('certificats.generateSelection');
+    // Profil (NOUVEAU)
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 });

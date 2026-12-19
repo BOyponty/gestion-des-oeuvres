@@ -3,11 +3,9 @@
 @section('content')
 <div class="w-full max-w-md mx-auto">
 
-    <!-- Logo (Ajouté pour correspondre à la maquette) -->
+    <!-- Logo Image -->
     <div class="text-center mb-10">
-        <h1 class="text-3xl font-extrabold tracking-tight">
-            ATELIER <span class="text-[#ef4444]">Coffi</span>
-        </h1>
+        <img src="{{ asset('images/logo.png') }}" alt="Atelier Coffi" class="h-20 mx-auto object-contain">
     </div>
 
     <!-- Titre -->
